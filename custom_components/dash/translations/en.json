@@ -162,6 +162,11 @@
       "screenshot": {
         "name": "Screenshot"
       }
+    },
+    "update": {
+      "app": {
+        "name": "App"
+      }
     }
   },
   "services": {
