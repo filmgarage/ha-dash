@@ -1,4 +1,4 @@
-"""The screen of the device as a media player: plays a web address, stops, and turns on and off."""
+"""The screen of the device as a media player: web pages and audio streams, volume, and the screen on and off."""
 
 from __future__ import annotations
 
@@ -25,6 +25,8 @@ SUPPORTED_FEATURES = (
     MediaPlayerEntityFeature.TURN_ON
     | MediaPlayerEntityFeature.TURN_OFF
     | MediaPlayerEntityFeature.PLAY_MEDIA
+    | MediaPlayerEntityFeature.PLAY
+    | MediaPlayerEntityFeature.PAUSE
     | MediaPlayerEntityFeature.STOP
     | MediaPlayerEntityFeature.BROWSE_MEDIA
     | MediaPlayerEntityFeature.VOLUME_SET
@@ -33,6 +35,11 @@ SUPPORTED_FEATURES = (
 )
 
 START_ID = "start"
+AUDIO_TYPES = {"music", "audio", "radio", "podcast", "channel"}
+
+
+def _is_audio(media_type: str) -> bool:
+    return media_type in AUDIO_TYPES or media_type.startswith("audio/")
 
 
 async def async_setup_entry(
@@ -43,7 +50,7 @@ async def async_setup_entry(
 
 
 class DashMediaPlayer(DashEntity, MediaPlayerEntity):
-    """Shows a web address on the screen, like a media player. Playing only accepts web addresses."""
+    """Shows a web page or plays an audio stream on the device."""
 
     _attr_translation_key = "player"
     _attr_supported_features = SUPPORTED_FEATURES
@@ -51,11 +58,22 @@ class DashMediaPlayer(DashEntity, MediaPlayerEntity):
     def __init__(self, coordinator: DashCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator, entry, "media_player")
         self._playing_url: str | None = None
+        self._audio_url: str | None = None
+
+    @property
+    def _audio_state(self) -> str | None:
+        value = self.status.get("audioState")
+        return value if isinstance(value, str) else None
 
     @property
     def state(self) -> MediaPlayerState | None:
         if not self.status:
             return None
+        # Audio keeps playing with the screen off, so it comes first
+        if self._audio_state == "playing":
+            return MediaPlayerState.PLAYING
+        if self._audio_state == "paused":
+            return MediaPlayerState.PAUSED
         if self.status.get("screenOn") is False:
             return MediaPlayerState.OFF
         if self._playing_url:
@@ -106,6 +124,57 @@ class DashMediaPlayer(DashEntity, MediaPlayerEntity):
         value = self.status.get("mediaMuted")
         return value if isinstance(value, bool) else None
 
+    @property
+    def media_content_id(self) -> str | None:
+        return self._audio_url or self._playing_url
+
+    async def async_turn_on(self) -> None:
+        await self._command("screen_on")
+
+    async def async_turn_off(self) -> None:
+        await self._command("screen_off")
+
+    async def async_play_media(self, media_type: str, media_id: str, **kwargs: Any) -> None:
+        """Plays an audio stream (media type audio or music), or shows a web page (any other type)."""
+        if not media_id.startswith(("http://", "https://")):
+            raise ServiceValidationError("Only web addresses (http:// or https://) can be played")
+        if _is_audio(media_type):
+            await self._audio("/api/audio/play", {"url": media_id})
+            self._audio_url = media_id
+            self._playing_url = None
+            await self.coordinator.async_request_refresh()
+            return
+        try:
+            await self.coordinator.api.post("/api/load", {"url": media_id})
+        except DashError as err:
+            raise HomeAssistantError(f"DASH could not load the address: {err}") from err
+        self._playing_url = media_id
+        await self.coordinator.async_request_refresh()
+
+    async def async_media_play(self) -> None:
+        """Resumes a paused audio stream."""
+        await self._audio("/api/audio/resume")
+        await self.coordinator.async_request_refresh()
+
+    async def async_media_pause(self) -> None:
+        """Pauses the audio stream."""
+        await self._audio("/api/audio/pause")
+        await self.coordinator.async_request_refresh()
+
+    async def async_media_stop(self) -> None:
+        """Stops the audio if it is playing, otherwise goes back to the start address."""
+        if self._audio_state in ("playing", "paused"):
+            await self._audio("/api/audio/stop")
+            self._audio_url = None
+            await self.coordinator.async_request_refresh()
+            return
+        try:
+            await self.coordinator.api.post(COMMANDS["load_start"])
+        except DashError as err:
+            raise HomeAssistantError(f"DASH could not load the start address: {err}") from err
+        self._playing_url = None
+        await self.coordinator.async_request_refresh()
+
     async def async_set_volume_level(self, volume: float) -> None:
         maximum = self.status.get("mediaVolumeMax")
         if not isinstance(maximum, (int, float)) or maximum <= 0:
@@ -128,35 +197,11 @@ class DashMediaPlayer(DashEntity, MediaPlayerEntity):
             raise HomeAssistantError(f"DASH volume change failed: {err}") from err
         await self.coordinator.async_request_refresh()
 
-    @property
-    def media_content_id(self) -> str | None:
-        return self._playing_url
-
-    async def async_turn_on(self) -> None:
-        await self._command("screen_on")
-
-    async def async_turn_off(self) -> None:
-        await self._command("screen_off")
-
-    async def async_play_media(self, media_type: str, media_id: str, **kwargs: Any) -> None:
-        """Shows the web address on the screen. The saved start address does not change."""
-        if not media_id.startswith(("http://", "https://")):
-            raise ServiceValidationError("Only web addresses (http:// or https://) can be shown")
+    async def _audio(self, path: str, form: dict[str, str] | None = None) -> None:
         try:
-            await self.coordinator.api.post("/api/load", {"url": media_id})
+            await self.coordinator.api.post(path, form)
         except DashError as err:
-            raise HomeAssistantError(f"DASH could not load the address: {err}") from err
-        self._playing_url = media_id
-        await self.coordinator.async_request_refresh()
-
-    async def async_media_stop(self) -> None:
-        """Goes back to the start address."""
-        try:
-            await self.coordinator.api.post(COMMANDS["load_start"])
-        except DashError as err:
-            raise HomeAssistantError(f"DASH could not load the start address: {err}") from err
-        self._playing_url = None
-        await self.coordinator.async_request_refresh()
+            raise HomeAssistantError(f"DASH audio request failed: {err}") from err
 
     async def _command(self, name: str) -> None:
         try:

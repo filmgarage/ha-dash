@@ -2,6 +2,11 @@
 
 All notable changes to the DASH Home Assistant integration (`custom_components/dash`).
 
+## 0.2.1
+
+### New
+- Audio streams play on the device with the native media player. Pause, resume and stop work too.
+
 ## 0.2.0
 
 ### Changed
