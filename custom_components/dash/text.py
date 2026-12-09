@@ -3,23 +3,24 @@
 from __future__ import annotations
 
 from homeassistant.components.text import TextEntity
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import DOMAIN
-from .coordinator import DashCoordinator
+from .coordinator import DashConfigEntry, DashCoordinator
 from .entity import DashEntity
 
 # Home Assistant keeps a state value to 255 characters.
 MAX_URL_LENGTH = 255
 
+PARALLEL_UPDATES = 1
+
 
 async def async_setup_entry(
-    hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
+    hass: HomeAssistant, entry: DashConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
-    coordinator: DashCoordinator = hass.data[DOMAIN][entry.entry_id].coordinator
+    coordinator = entry.runtime_data.coordinator
     async_add_entities([DashStartUrl(coordinator, entry)])
 
 
@@ -29,7 +30,7 @@ class DashStartUrl(DashEntity, TextEntity):
     _attr_translation_key = "start_url"
     _attr_native_max = MAX_URL_LENGTH
 
-    def __init__(self, coordinator: DashCoordinator, entry: ConfigEntry) -> None:
+    def __init__(self, coordinator: DashCoordinator, entry: DashConfigEntry) -> None:
         super().__init__(coordinator, entry, "start_url")
 
     @property
@@ -40,6 +41,5 @@ class DashStartUrl(DashEntity, TextEntity):
     async def async_set_value(self, value: str) -> None:
         url = value.strip()
         if not url.startswith(("http://", "https://")):
-            raise ServiceValidationError("The start URL must begin with http:// or https://")
-        await self.coordinator.api.post("/api/url", {"url": url})
-        await self.coordinator.async_request_refresh()
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="invalid_url")
+        await self._async_post("/api/url", {"url": url})

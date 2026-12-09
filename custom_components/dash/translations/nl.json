@@ -23,6 +23,14 @@
         "data": {
           "password": "Bedieningswachtwoord"
         }
+      },
+      "reconfigure": {
+        "title": "Adres van DASH wijzigen",
+        "description": "Vul het nieuwe adres in van de app op het apparaat. Het moet hetzelfde apparaat zijn.",
+        "data": {
+          "host": "Host of IP-adres",
+          "port": "Poort"
+        }
       }
     },
     "error": {
@@ -33,7 +41,10 @@
     },
     "abort": {
       "already_configured": "Dit apparaat is al ingesteld",
-      "reauth_successful": "Opnieuw geautoriseerd"
+      "reauth_successful": "Opnieuw geautoriseerd",
+      "reconfigure_successful": "Het adres is gewijzigd",
+      "wrong_device": "Dit adres hoort bij een ander apparaat",
+      "cannot_connect": "De app op het apparaat is niet bereikbaar"
     }
   },
   "entity": {
@@ -95,7 +106,7 @@
         "name": "Instelling spraak klaar"
       },
       "default_password": {
-        "name": "Standaardwachtwoord gewijzigd"
+        "name": "Standaardwachtwoord"
       }
     },
     "button": {
@@ -161,6 +172,10 @@
         "command": {
           "name": "Opdracht",
           "description": "De opdracht die wordt uitgevoerd."
+        },
+        "device_id": {
+          "name": "Schermen",
+          "description": "De schermen waarnaar het gaat. Leeg laten voor alle schermen."
         }
       }
     },
@@ -171,6 +186,10 @@
         "url": {
           "name": "URL",
           "description": "Het adres dat wordt geladen, beginnend met http:// of https://."
+        },
+        "device_id": {
+          "name": "Schermen",
+          "description": "De schermen waarnaar het gaat. Leeg laten voor alle schermen."
         }
       }
     },
@@ -181,6 +200,10 @@
         "text": {
           "name": "Tekst",
           "description": "De tekst die wordt getoond."
+        },
+        "device_id": {
+          "name": "Schermen",
+          "description": "De schermen waarnaar het gaat. Leeg laten voor alle schermen."
         }
       }
     },
@@ -191,6 +214,10 @@
         "text": {
           "name": "Tekst",
           "description": "De tekst die wordt voorgelezen."
+        },
+        "device_id": {
+          "name": "Schermen",
+          "description": "De schermen waarnaar het gaat. Leeg laten voor alle schermen."
         }
       }
     },
@@ -201,6 +228,10 @@
         "value": {
           "name": "Helderheid",
           "description": "Helderheid van 0 tot en met 255."
+        },
+        "device_id": {
+          "name": "Schermen",
+          "description": "De schermen waarnaar het gaat. Leeg laten voor alle schermen."
         }
       }
     },
@@ -245,6 +276,23 @@
           "description": "De schermen waarnaar het gaat. Leeg laten voor alle schermen."
         }
       }
+    }
+  },
+  "exceptions": {
+    "no_screens": {
+      "message": "Er is geen DASH-scherm ingesteld in Home Assistant"
+    },
+    "not_a_screen": {
+      "message": "Apparaat {device_id} is geen DASH-scherm"
+    },
+    "request_failed": {
+      "message": "Het DASH-verzoek is mislukt: {error}"
+    },
+    "invalid_url": {
+      "message": "Alleen webadressen die beginnen met http:// of https:// worden geaccepteerd"
+    },
+    "no_volume_max": {
+      "message": "DASH geeft het maximale volume nog niet door"
     }
   }
 }

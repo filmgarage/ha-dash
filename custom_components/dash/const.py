@@ -7,7 +7,6 @@ import logging
 DOMAIN = "dash"
 LOGGER = logging.getLogger(__package__)
 
-CONF_PASSWORD = "password"
 DEFAULT_PORT = 8080
 
 # Errors that mean the password is wrong or missing: Home Assistant asks for a new password.

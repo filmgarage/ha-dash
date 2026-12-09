@@ -23,6 +23,14 @@
         "data": {
           "password": "Control password"
         }
+      },
+      "reconfigure": {
+        "title": "Change the address of DASH",
+        "description": "Enter the new address of the app on the device. It must be the same device.",
+        "data": {
+          "host": "Host or IP address",
+          "port": "Port"
+        }
       }
     },
     "error": {
@@ -33,7 +41,10 @@
     },
     "abort": {
       "already_configured": "This device is already set up",
-      "reauth_successful": "Logged in again"
+      "reauth_successful": "Logged in again",
+      "reconfigure_successful": "The address is changed",
+      "wrong_device": "This address belongs to a different device",
+      "cannot_connect": "Cannot reach the app on the device"
     }
   },
   "entity": {
@@ -95,7 +106,7 @@
         "name": "Setting speech ready"
       },
       "default_password": {
-        "name": "Default password changed"
+        "name": "Default password"
       }
     },
     "button": {
@@ -118,10 +129,10 @@
         "name": "Restart app"
       },
       "screen_on": {
-        "name": "Screen On"
+        "name": "Screen on"
       },
       "screen_off": {
-        "name": "Screen Off"
+        "name": "Screen off"
       },
       "android_settings": {
         "name": "Open Android settings"
@@ -161,6 +172,10 @@
         "command": {
           "name": "Command",
           "description": "The command to run."
+        },
+        "device_id": {
+          "name": "Screens",
+          "description": "The screens to send to. Leave empty for all screens."
         }
       }
     },
@@ -171,6 +186,10 @@
         "url": {
           "name": "URL",
           "description": "The address to load, starting with http:// or https://."
+        },
+        "device_id": {
+          "name": "Screens",
+          "description": "The screens to send to. Leave empty for all screens."
         }
       }
     },
@@ -181,6 +200,10 @@
         "text": {
           "name": "Text",
           "description": "The text to show."
+        },
+        "device_id": {
+          "name": "Screens",
+          "description": "The screens to send to. Leave empty for all screens."
         }
       }
     },
@@ -191,6 +214,10 @@
         "text": {
           "name": "Text",
           "description": "The text to read."
+        },
+        "device_id": {
+          "name": "Screens",
+          "description": "The screens to send to. Leave empty for all screens."
         }
       }
     },
@@ -201,6 +228,10 @@
         "value": {
           "name": "Brightness",
           "description": "Brightness from 0 to 255."
+        },
+        "device_id": {
+          "name": "Screens",
+          "description": "The screens to send to. Leave empty for all screens."
         }
       }
     },
@@ -245,6 +276,23 @@
           "description": "The screens to send to. Leave empty for all screens."
         }
       }
+    }
+  },
+  "exceptions": {
+    "no_screens": {
+      "message": "No DASH screen is set up in Home Assistant"
+    },
+    "not_a_screen": {
+      "message": "Device {device_id} is not a DASH screen"
+    },
+    "request_failed": {
+      "message": "The DASH request failed: {error}"
+    },
+    "invalid_url": {
+      "message": "Only web addresses that begin with http:// or https:// are accepted"
+    },
+    "no_volume_max": {
+      "message": "DASH does not report the volume maximum yet"
     }
   }
 }

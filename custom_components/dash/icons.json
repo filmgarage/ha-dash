@@ -1,0 +1,35 @@
+{
+  "entity": {
+    "light": {
+      "screen": {
+        "default": "mdi:tablet"
+      }
+    }
+  },
+  "services": {
+    "command": {
+      "service": "mdi:console"
+    },
+    "set_start_url": {
+      "service": "mdi:home-edit"
+    },
+    "show_message": {
+      "service": "mdi:message-text"
+    },
+    "speak": {
+      "service": "mdi:account-voice"
+    },
+    "set_brightness": {
+      "service": "mdi:brightness-6"
+    },
+    "load_page": {
+      "service": "mdi:web"
+    },
+    "load_start_page": {
+      "service": "mdi:home"
+    },
+    "set_config": {
+      "service": "mdi:api"
+    }
+  }
+}
