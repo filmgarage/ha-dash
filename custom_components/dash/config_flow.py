@@ -67,7 +67,9 @@ class DashConfigFlow(ConfigFlow, domain=DOMAIN):
             # Older apps announce no id: at least do not offer an address that is already set up.
             self._async_abort_entries_match({CONF_HOST: self._host, CONF_PORT: self._port})
 
-        self.context["title_placeholders"] = {"host": self._host}
+        # The discovery shows as "<name> (<address>)", so two screens can be told apart.
+        name = discovery_info.name.removesuffix("." + discovery_info.type) or "DASH"
+        self.context["title_placeholders"] = {"name": name, "host": self._host}
         return await self.async_step_zeroconf_confirm()
 
     async def async_step_zeroconf_confirm(
