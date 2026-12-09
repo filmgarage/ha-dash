@@ -105,6 +105,17 @@ If the device gets a new IP address and is not found again on the network, open 
 
 Settings → Devices & services → DASH → the device → Download diagnostics gives the settings and the last status of the app. The password, the address, the device id, the MAC address and the start URL are left out, so the file can be attached to an issue.
 
+## Trying it without a device
+
+`scripts/dash_simulator.py` acts like the DASH app: it serves the same control API, pushes its state over the websocket, returns a screenshot, and announces itself over mDNS, so Home Assistant discovers it. Every command it gets is printed.
+
+```bash
+uv run scripts/dash_simulator.py                                      # port 8080, password key@DASH
+uv run scripts/dash_simulator.py --port 8081 --name Kitchen --password secret
+```
+
+Run a second copy on another port to try services on chosen screens. Start it with another password to try the re-authentication. Stop it (Ctrl+C or `kill`) to see the entities become unavailable.
+
 ## Notes
 
 - Restarting the device is not possible on Android 6 without root, so there is no such command.
