@@ -1,6 +1,7 @@
 {
   "domain": "dash",
   "name": "DASH",
+  "categories": ["computers_network"],
   "codeowners": ["@filmgarage"],
   "config_flow": true,
   "documentation": "https://github.com/filmgarage/ha-dash",
