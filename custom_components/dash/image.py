@@ -6,14 +6,14 @@ import asyncio
 from datetime import datetime, timedelta
 
 from homeassistant.components.image import ImageEntity
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
 
 from .api import DashApi, DashError
-from .const import DOMAIN, LOGGER
+from .const import LOGGER
+from .coordinator import DashConfigEntry
 from .device import device_info
 
 # A new screenshot is taken at most this often.
@@ -22,11 +22,13 @@ SCREENSHOT_MAX_AGE = timedelta(minutes=5)
 # Only then does the background refresh take new screenshots; an unused entity costs the device nothing.
 IN_USE_WINDOW = timedelta(minutes=15)
 
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(
-    hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
+    hass: HomeAssistant, entry: DashConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
-    runtime = hass.data[DOMAIN][entry.entry_id]
+    runtime = entry.runtime_data
     # The iOS app has no screenshot endpoint, so there is no image entity for it.
     if (runtime.coordinator.data or {}).get("platform") == "ios":
         return
@@ -41,7 +43,7 @@ class DashScreenshot(ImageEntity):
     _attr_content_type = "image/png"
 
     def __init__(
-        self, hass: HomeAssistant, entry: ConfigEntry, api: DashApi, api_status: dict | None = None
+        self, hass: HomeAssistant, entry: DashConfigEntry, api: DashApi, api_status: dict | None = None
     ) -> None:
         super().__init__(hass)
         self._api = api

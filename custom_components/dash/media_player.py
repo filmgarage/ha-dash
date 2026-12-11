@@ -11,14 +11,12 @@ from homeassistant.components.media_player import (
     MediaPlayerEntityFeature,
     MediaPlayerState,
 )
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .api import DashError
 from .const import COMMANDS, DOMAIN
-from .coordinator import DashCoordinator
+from .coordinator import DashConfigEntry, DashCoordinator
 from .entity import DashEntity
 
 SUPPORTED_FEATURES = (
@@ -34,11 +32,13 @@ SUPPORTED_FEATURES = (
 
 START_ID = "start"
 
+PARALLEL_UPDATES = 1
+
 
 async def async_setup_entry(
-    hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
+    hass: HomeAssistant, entry: DashConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
-    coordinator: DashCoordinator = hass.data[DOMAIN][entry.entry_id].coordinator
+    coordinator = entry.runtime_data.coordinator
     async_add_entities([DashMediaPlayer(coordinator, entry)])
 
 
@@ -48,7 +48,7 @@ class DashMediaPlayer(DashEntity, MediaPlayerEntity):
     _attr_translation_key = "player"
     _attr_supported_features = SUPPORTED_FEATURES
 
-    def __init__(self, coordinator: DashCoordinator, entry: ConfigEntry) -> None:
+    def __init__(self, coordinator: DashCoordinator, entry: DashConfigEntry) -> None:
         super().__init__(coordinator, entry, "media_player")
         self._playing_url: str | None = None
 
@@ -109,7 +109,7 @@ class DashMediaPlayer(DashEntity, MediaPlayerEntity):
     async def async_set_volume_level(self, volume: float) -> None:
         maximum = self.status.get("mediaVolumeMax")
         if not isinstance(maximum, (int, float)) or maximum <= 0:
-            raise HomeAssistantError("DASH does not report the volume maximum yet")
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="no_volume_max")
         await self._volume({"value": str(round(min(max(volume, 0.0), 1.0) * maximum))})
 
     async def async_mute_volume(self, mute: bool) -> None:
@@ -122,11 +122,7 @@ class DashMediaPlayer(DashEntity, MediaPlayerEntity):
         await self._volume({"step": "down"})
 
     async def _volume(self, form: dict[str, str]) -> None:
-        try:
-            await self.coordinator.api.post("/api/volume", form)
-        except DashError as err:
-            raise HomeAssistantError(f"DASH volume change failed: {err}") from err
-        await self.coordinator.async_request_refresh()
+        await self._async_post("/api/volume", form)
 
     @property
     def media_content_id(self) -> str | None:
@@ -141,26 +137,16 @@ class DashMediaPlayer(DashEntity, MediaPlayerEntity):
     async def async_play_media(self, media_type: str, media_id: str, **kwargs: Any) -> None:
         """Shows the web address on the screen. The saved start address does not change."""
         if not media_id.startswith(("http://", "https://")):
-            raise ServiceValidationError("Only web addresses (http:// or https://) can be shown")
-        try:
-            await self.coordinator.api.post("/api/load", {"url": media_id})
-        except DashError as err:
-            raise HomeAssistantError(f"DASH could not load the address: {err}") from err
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="invalid_url")
+        await self._async_post("/api/load", {"url": media_id})
         self._playing_url = media_id
-        await self.coordinator.async_request_refresh()
+        self.async_write_ha_state()
 
     async def async_media_stop(self) -> None:
         """Goes back to the start address."""
-        try:
-            await self.coordinator.api.post(COMMANDS["load_start"])
-        except DashError as err:
-            raise HomeAssistantError(f"DASH could not load the start address: {err}") from err
+        await self._async_post(COMMANDS["load_start"])
         self._playing_url = None
-        await self.coordinator.async_request_refresh()
+        self.async_write_ha_state()
 
     async def _command(self, name: str) -> None:
-        try:
-            await self.coordinator.api.post(COMMANDS[name])
-        except DashError as err:
-            raise HomeAssistantError(f"DASH command {name} failed: {err}") from err
-        await self.coordinator.async_request_refresh()
+        await self._async_post(COMMANDS[name])

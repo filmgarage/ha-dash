@@ -3,25 +3,24 @@
 from __future__ import annotations
 
 from homeassistant.components.camera import Camera, CameraEntityFeature
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .api import DashApi, DashError
-from .const import DOMAIN, LOGGER
-from .coordinator import DashCoordinator
+from .api import DashError
+from .const import LOGGER
+from .coordinator import DashConfigEntry, DashCoordinator
 from .entity import DashEntity
+
+PARALLEL_UPDATES = 1
 
 
 async def async_setup_entry(
-    hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
+    hass: HomeAssistant, entry: DashConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
-    runtime = hass.data[DOMAIN][entry.entry_id]
-    capabilities = (runtime.coordinator.data or {}).get("capabilities") or []
+    coordinator = entry.runtime_data.coordinator
     # Only devices that report the camera capability get a camera entity (iOS today).
-    if "camera" not in capabilities:
-        return
-    async_add_entities([DashCamera(runtime.coordinator, entry, runtime.api)])
+    if "camera" in ((coordinator.data or {}).get("capabilities") or []):
+        async_add_entities([DashCamera(coordinator, entry)])
 
 
 class DashCamera(DashEntity, Camera):
@@ -30,11 +29,10 @@ class DashCamera(DashEntity, Camera):
     _attr_translation_key = "camera"
     _attr_supported_features = CameraEntityFeature.ON_OFF
 
-    def __init__(self, coordinator: DashCoordinator, entry: ConfigEntry, api: DashApi) -> None:
+    def __init__(self, coordinator: DashCoordinator, entry: DashConfigEntry) -> None:
         super().__init__(coordinator, entry, "camera")
         # The base classes do not chain to Camera.__init__, which sets up the stream and WebRTC state.
         Camera.__init__(self)
-        self._api = api
 
     @property
     def is_on(self) -> bool:
@@ -45,15 +43,13 @@ class DashCamera(DashEntity, Camera):
         if not self.is_on:
             return None
         try:
-            return await self._api.get_camera_snapshot()
+            return await self.coordinator.api.get_camera_snapshot()
         except DashError as err:
             LOGGER.debug("Camera snapshot failed: %s", err)
             return None
 
     async def async_turn_on(self) -> None:
-        await self._api.post("/api/camera/start", {"position": "back"})
-        await self.coordinator.async_request_refresh()
+        await self._async_post("/api/camera/start", {"position": "back"})
 
     async def async_turn_off(self) -> None:
-        await self._api.post("/api/camera/stop")
-        await self.coordinator.async_request_refresh()
+        await self._async_post("/api/camera/stop")

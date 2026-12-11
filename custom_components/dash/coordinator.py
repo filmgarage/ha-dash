@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -16,10 +17,23 @@ from .const import AUTH_ERRORS, DOMAIN, LOGGER
 from .device import device_info
 
 
+@dataclass
+class DashRuntime:
+    """What one set up Dash app needs at runtime."""
+
+    api: DashApi
+    coordinator: DashCoordinator
+
+
+type DashConfigEntry = ConfigEntry[DashRuntime]
+
+
 class DashCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Fetches /api/status on demand. The websocket keeps the data up to date between those."""
 
-    def __init__(self, hass: HomeAssistant, api: DashApi, entry: ConfigEntry) -> None:
+    config_entry: DashConfigEntry
+
+    def __init__(self, hass: HomeAssistant, api: DashApi, entry: DashConfigEntry) -> None:
         super().__init__(
             hass,
             LOGGER,
@@ -37,9 +51,8 @@ class DashCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 raise ConfigEntryAuthFailed(str(err)) from err
             raise UpdateFailed(str(err)) from err
         # The registry gets updated when the app reports a change, such as a new version
-        if self.config_entry is not None:
-            dr.async_get(self.hass).async_get_or_create(
-                config_entry_id=self.config_entry.entry_id,
-                **device_info(self.config_entry, status).as_dict(),
-            )
+        dr.async_get(self.hass).async_get_or_create(
+            config_entry_id=self.config_entry.entry_id,
+            **device_info(self.config_entry, status).as_dict(),
+        )
         return status

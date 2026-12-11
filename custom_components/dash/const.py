@@ -7,7 +7,6 @@ import logging
 DOMAIN = "dash"
 LOGGER = logging.getLogger(__package__)
 
-CONF_PASSWORD = "password"
 DEFAULT_PORT = 8080
 
 # Errors that mean the password is wrong or missing: Home Assistant asks for a new password.
@@ -35,7 +34,7 @@ SERVICE_LOAD_START_PAGE = "load_start_page"
 SERVICE_SET_CONFIG = "set_config"
 
 # Paths that only read. Every other path changes something, so it is sent as POST.
-READ_PATHS = frozenset({"/api/status", "/api/screenshot"})
+READ_PATHS = frozenset({"/api/status", "/api/screenshot", "/api/camera/snapshot"})
 SERVICE_SET_START_URL = "set_start_url"
 SERVICE_SHOW_MESSAGE = "show_message"
 SERVICE_SPEAK = "speak"

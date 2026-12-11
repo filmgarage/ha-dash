@@ -3,24 +3,25 @@
 from __future__ import annotations
 
 from homeassistant.components.button import ButtonEntity
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import ANDROID_ONLY_COMMANDS, COMMANDS, DOMAIN
-from .coordinator import DashCoordinator
+from .const import ANDROID_ONLY_COMMANDS, COMMANDS
+from .coordinator import DashConfigEntry, DashCoordinator
 from .entity import ANDROID, DashEntity, platform_of
 
 # The buttons in the Controls section. Every other command goes to Configuration.
 # Screen On and Screen Off stay in Controls, but are disabled by default.
 CONTROL_COMMANDS = frozenset({"load_start", "screen_on", "screen_off"})
 
+PARALLEL_UPDATES = 1
+
 
 async def async_setup_entry(
-    hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
+    hass: HomeAssistant, entry: DashConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
-    coordinator: DashCoordinator = hass.data[DOMAIN][entry.entry_id].coordinator
+    coordinator = entry.runtime_data.coordinator
     on_android = platform_of(coordinator.data or {}) == ANDROID
     async_add_entities(
         DashButton(coordinator, entry, command)
@@ -32,7 +33,7 @@ async def async_setup_entry(
 class DashButton(DashEntity, ButtonEntity):
     """Runs one remote command when pressed."""
 
-    def __init__(self, coordinator: DashCoordinator, entry: ConfigEntry, command: str) -> None:
+    def __init__(self, coordinator: DashCoordinator, entry: DashConfigEntry, command: str) -> None:
         super().__init__(coordinator, entry, f"button_{command}")
         self._command = command
         self._attr_translation_key = command
@@ -42,5 +43,4 @@ class DashButton(DashEntity, ButtonEntity):
             self._attr_entity_registry_enabled_default = False
 
     async def async_press(self) -> None:
-        await self.coordinator.api.post(COMMANDS[self._command])
-        await self.coordinator.async_request_refresh()
+        await self._async_post(COMMANDS[self._command])

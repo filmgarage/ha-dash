@@ -3,19 +3,19 @@
 from __future__ import annotations
 
 from homeassistant.components.number import NumberEntity, NumberMode
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import DOMAIN
-from .coordinator import DashCoordinator
+from .coordinator import DashConfigEntry, DashCoordinator
 from .entity import DashEntity
+
+PARALLEL_UPDATES = 1
 
 
 async def async_setup_entry(
-    hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
+    hass: HomeAssistant, entry: DashConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
-    coordinator: DashCoordinator = hass.data[DOMAIN][entry.entry_id].coordinator
+    coordinator = entry.runtime_data.coordinator
     async_add_entities([DashBrightness(coordinator, entry)])
 
 
@@ -28,7 +28,7 @@ class DashBrightness(DashEntity, NumberEntity):
     _attr_native_step = 1
     _attr_mode = NumberMode.SLIDER
 
-    def __init__(self, coordinator: DashCoordinator, entry: ConfigEntry) -> None:
+    def __init__(self, coordinator: DashCoordinator, entry: DashConfigEntry) -> None:
         super().__init__(coordinator, entry, "brightness")
         self._attr_entity_registry_enabled_default = False
 
@@ -40,5 +40,4 @@ class DashBrightness(DashEntity, NumberEntity):
         return None
 
     async def async_set_native_value(self, value: float) -> None:
-        await self.coordinator.api.post("/api/brightness", {"value": str(int(value))})
-        await self.coordinator.async_request_refresh()
+        await self._async_post("/api/brightness", {"value": str(int(value))})

@@ -1,10 +1,6 @@
 command:
-  name: Send command
-  description: Runs a remote command on the app on the device.
   fields:
     command:
-      name: Command
-      description: The command to run.
       required: true
       selector:
         select:
@@ -18,49 +14,57 @@ command:
             - send_to_background
             - restart_app
             - android_settings
+    device_id:
+      required: false
+      selector:
+        device:
+          integration: dash
+          multiple: true
 
 set_start_url:
-  name: Set start URL
-  description: Saves a new start URL and loads it on the device.
   fields:
     url:
-      name: URL
-      description: The address to load, starting with http:// or https://.
       required: true
       example: https://dash.example.local/
       selector:
         text:
           type: url
+    device_id:
+      required: false
+      selector:
+        device:
+          integration: dash
+          multiple: true
 
 show_message:
-  name: Show message
-  description: Shows a text on the device for a few seconds.
   fields:
     text:
-      name: Text
-      description: The text to show.
       required: true
       selector:
         text:
+    device_id:
+      required: false
+      selector:
+        device:
+          integration: dash
+          multiple: true
 
 speak:
-  name: Speak text
-  description: Reads a text out loud on the device.
   fields:
     text:
-      name: Text
-      description: The text to read.
       required: true
       selector:
         text:
+    device_id:
+      required: false
+      selector:
+        device:
+          integration: dash
+          multiple: true
 
 set_brightness:
-  name: Set brightness
-  description: Sets the screen brightness of the device.
   fields:
     value:
-      name: Brightness
-      description: Brightness from 0 to 255.
       required: true
       selector:
         number:
@@ -68,21 +72,21 @@ set_brightness:
           max: 255
           step: 1
           mode: slider
+    device_id:
+      required: false
+      selector:
+        device:
+          integration: dash
+          multiple: true
 
 load_page:
-  name: Load page
-  description: Shows any web address on the screen now. The saved start address does not change.
   fields:
     url:
-      name: URL
-      description: The address to show, starting with http:// or https://.
       required: true
       selector:
         text:
           type: url
     device_id:
-      name: Screens
-      description: The screens to send to. Leave empty for all screens.
       required: false
       selector:
         device:
@@ -90,12 +94,8 @@ load_page:
           multiple: true
 
 load_start_page:
-  name: Load start page
-  description: Shows the start address on the screen again.
   fields:
     device_id:
-      name: Screens
-      description: The screens to send to. Leave empty for all screens.
       required: false
       selector:
         device:
@@ -103,25 +103,17 @@ load_start_page:
           multiple: true
 
 set_config:
-  name: Send API command
-  description: Sends any command of the DASH control API. Choose the screens, or leave them empty for all.
   fields:
     path:
-      name: Path
-      description: The command, for example reload or status. The part after /api/.
       required: true
       example: reload
       selector:
         text:
     body:
-      name: Body
-      description: Fields to send, for example url or text. Leave empty when there are none.
       required: false
       selector:
         object:
     device_id:
-      name: Screens
-      description: The screens to send to. Leave empty for all screens.
       required: false
       selector:
         device:

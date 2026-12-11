@@ -9,14 +9,14 @@ from homeassistant.components.binary_sensor import (
     BinarySensorEntity,
     BinarySensorEntityDescription,
 )
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity import EntityCategory
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import DOMAIN
-from .coordinator import DashCoordinator
+from .coordinator import DashConfigEntry, DashCoordinator
 from .entity import ALL_PLATFORMS, ANDROID, IOS, DashEntity, is_available
+
+PARALLEL_UPDATES = 0
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -66,7 +66,6 @@ BINARY_SENSORS: tuple[DashBinarySensorDescription, ...] = (
         translation_key="power_save_mode",
         data_key="powerSaveMode",
         device_class=BinarySensorDeviceClass.PROBLEM,
-        invert=False,
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
     ),
@@ -187,9 +186,9 @@ BINARY_SENSORS: tuple[DashBinarySensorDescription, ...] = (
 
 
 async def async_setup_entry(
-    hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
+    hass: HomeAssistant, entry: DashConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
-    coordinator: DashCoordinator = hass.data[DOMAIN][entry.entry_id].coordinator
+    coordinator = entry.runtime_data.coordinator
     status = coordinator.data or {}
     async_add_entities(
         DashBinarySensor(coordinator, entry, desc)
@@ -206,7 +205,7 @@ class DashBinarySensor(DashEntity, BinarySensorEntity):
     def __init__(
         self,
         coordinator: DashCoordinator,
-        entry: ConfigEntry,
+        entry: DashConfigEntry,
         description: DashBinarySensorDescription,
     ) -> None:
         super().__init__(coordinator, entry, description.key)

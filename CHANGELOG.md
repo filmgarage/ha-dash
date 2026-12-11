@@ -1,5 +1,35 @@
 # Latest changes
 
+## Unreleased
+
+### New
+- HACS support: `hacs.json`, and a GitHub workflow that runs the HACS and hassfest checks.
+- Reconfigure: change the address of a device from the integration page.
+- Diagnostics also leave out the address, MAC address and Wi-Fi name, and show whether the last update worked.
+- Every service takes an optional `device_id`, so it can go to chosen screens instead of all of them.
+- Tests for the config flow, setup, services and diagnostics.
+- `scripts/dash_simulator.py`: a stand-in for the app, to try the integration without an Android device.
+- A repair in Settings while the app still uses its default control password. It goes away once the password is changed.
+- The simulator answers with Digest authentication like the app, and has the Web interface switch and page status.
+
+### Changed
+- A failed command from a button, slider, text field, light or media player shows a clear error in Home Assistant instead of an unexpected error.
+- Error messages are translated (English and Dutch).
+- The control password is typed in a password field, so it is not shown on screen.
+- A new device is named after its screen name instead of "Dash <address>".
+- The thermal state sensor shows its states translated (Nominal, Fair, Serious, Critical).
+- A discovered device is listed with its name and address, so two screens can be told apart.
+- The binary sensor "Default password changed" is now named "Default password", so its state reads "Default password: Unsafe" while the default is in use. The entity ID stays the same.
+- The buttons "Screen On" and "Screen Off" are named "Screen on" and "Screen off".
+- A device that is found again on the network with a new address is reloaded once instead of twice.
+- A discovered device without an id is no longer offered again when its address is already set up.
+- The brand icon is 256×256, with a 512×512 `icon@2x.png`.
+- Needs Home Assistant 2026.12 or newer.
+
+### Fixed
+- The camera and the Web interface switch failed to set up.
+- The set_config service reads the camera snapshot instead of posting to it.
+
 ## 0.3.0
 
 ### New
